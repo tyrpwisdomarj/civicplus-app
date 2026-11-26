@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Bold Civic Shield silhouette centered inside 66dp safe zone (21..87) -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M54,23 L78,32.5 L78,53.5 C78,69 67.5,81.5 54,86 C40.5,81.5 30,69 30,53.5 L30,32.5 Z" />
+    <!-- Inner teal-sky shield cutout -->
+    <path
+        android:fillColor="#FF0D9488"
+        android:pathData="M54,29 L72,36.2 L72,53.2 C72,65.2 64.1,75.2 54,79.2 C43.9,75.2 36,65.2 36,53.2 L36,36.2 Z" />
+    <!-- Crisp 4-point civic AI spark star -->
+    <path
+        android:fillColor="#FFFBBF24"
+        android:pathData="M54,37 L57.8,48.2 L69,52 L57.8,55.8 L54,67 L50.2,55.8 L39,52 L50.2,48.2 Z" />
+    <!-- Subtle inner white core -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M54,46 L56,50 L60,52 L56,54 L54,58 L52,54 L48,52 L52,50 Z" />
+</vector>

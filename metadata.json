@@ -1,0 +1,6 @@
+{
+  "name": "CivicTriage LSG",
+  "description": "Unified Kerala civic triage, K-SMART LSG queue, Kerala Police THUNA & Pol-App safety desk, and interactive 3D Kerala & South India regional mobility platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
