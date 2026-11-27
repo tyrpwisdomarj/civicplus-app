@@ -20,140 +20,132 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.data.AppScreen
-import com.example.data.MunicipalDepartment
+import com.example.data.*
 import com.example.ui.theme.*
 import com.example.viewmodel.CivicUiState
+import com.example.viewmodel.SpatialHubUiState
 import kotlinx.coroutines.launch
 
+/**
+ * Spatial Liquid Glass Shell with a 100% Hidden Collapsible Slide-Out Navigation Drawer
+ * (ModalNavigationDrawer) so every screen enjoys full-width edge-to-edge canvas.
+ */
 @Composable
 fun CivicAppShell(
     state: CivicUiState,
+    hubState: SpatialHubUiState,
     onNavigate: (AppScreen) -> Unit,
     onDepartmentFilterClick: (MunicipalDepartment) -> Unit,
     onLoadDemoData: () -> Unit,
     onPrimaryTopCta: () -> Unit,
     onOpenAssistant: () -> Unit,
+    onToggleTheme: () -> Unit,
+    onSelectThemeMode: (AppThemeMode) -> Unit,
+    onSwitchOrSignOut: () -> Unit,
+    onCheckForUpdates: () -> Unit,
     content: @Composable (PaddingValues) -> Unit
 ) {
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val isExpanded = maxWidth >= 860.dp
-
-        if (isExpanded) {
-            DaylightCanvasBackground {
-                Row(modifier = Modifier.fillMaxSize()) {
-                    SidebarContent(
-                        state = state,
-                        onBrandClick = { onNavigate(AppScreen.INTAKE) },
-                        onNavigate = onNavigate,
-                        onDepartmentClick = onDepartmentFilterClick,
-                        modifier = Modifier
-                            .width(264.dp)
-                            .fillMaxHeight()
-                            .statusBarsPadding()
-                            .navigationBarsPadding()
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        gesturesEnabled = state.currentScreen != AppScreen.TRAVEL,
+        drawerContent = {
+            ModalDrawerSheet(
+                drawerContainerColor = CivicSurfaceElevated.copy(alpha = 0.96f),
+                drawerShape = RoundedCornerShape(topEnd = 28.dp, bottomEnd = 28.dp),
+                modifier = Modifier
+                    .width(304.dp)
+                    .border(
+                        BorderStroke(1.dp, CardBorderSlate),
+                        RoundedCornerShape(topEnd = 28.dp, bottomEnd = 28.dp)
                     )
-                    VerticalDivider(color = CardBorderSlate)
-                    Scaffold(
-                        modifier = Modifier.weight(1f),
-                        containerColor = Color.Transparent,
-                        topBar = {
-                            StickyConsoleTopBar(
-                                state = state,
-                                showMenuButton = false,
-                                onMenuClick = {},
-                                onOpenTravel3D = { onNavigate(AppScreen.TRAVEL) },
-                                onLoadDemoData = onLoadDemoData,
-                                onPrimaryTopCta = onPrimaryTopCta
-                            )
-                        },
-                        floatingActionButton = {
-                            FloatingAssistantFab(onClick = onOpenAssistant, compact = false)
-                        },
-                        content = content
-                    )
-                }
-            }
-        } else {
-            ModalNavigationDrawer(
-                drawerState = drawerState,
-                gesturesEnabled = state.currentScreen != AppScreen.TRAVEL,
-                drawerContent = {
-                    ModalDrawerSheet(
-                        drawerContainerColor = DaylightPureWhite,
-                        modifier = Modifier.width(276.dp)
-                    ) {
-                        SidebarContent(
-                            state = state,
-                            onBrandClick = {
-                                onNavigate(AppScreen.INTAKE)
-                                scope.launch { drawerState.close() }
-                            },
-                            onNavigate = { screen ->
-                                onNavigate(screen)
-                                scope.launch { drawerState.close() }
-                            },
-                            onDepartmentClick = { dept ->
-                                onDepartmentFilterClick(dept)
-                                scope.launch { drawerState.close() }
-                            },
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
-                }
             ) {
-                DaylightCanvasBackground {
-                    Scaffold(
-                        containerColor = Color.Transparent,
-                        topBar = {
-                            StickyConsoleTopBar(
-                                state = state,
-                                showMenuButton = true,
-                                onMenuClick = { scope.launch { drawerState.open() } },
-                                onOpenTravel3D = { onNavigate(AppScreen.TRAVEL) },
-                                onLoadDemoData = onLoadDemoData,
-                                onPrimaryTopCta = onPrimaryTopCta
-                            )
-                        },
-                        bottomBar = {
-                            CompactBottomNavBar(
-                                state = state,
-                                onNavigate = onNavigate
-                            )
-                        },
-                        floatingActionButton = {
-                            FloatingAssistantFab(onClick = onOpenAssistant, compact = true)
-                        },
-                        content = content
-                    )
-                }
+                SlideOutDrawerContent(
+                    state = state,
+                    hubState = hubState,
+                    onBrandClick = {
+                        onNavigate(AppScreen.INTAKE)
+                        scope.launch { drawerState.close() }
+                    },
+                    onNavigate = { screen ->
+                        onNavigate(screen)
+                        scope.launch { drawerState.close() }
+                    },
+                    onDepartmentClick = { dept ->
+                        onDepartmentFilterClick(dept)
+                        scope.launch { drawerState.close() }
+                    },
+                    onSelectThemeMode = onSelectThemeMode,
+                    onLoadDemoData = {
+                        onLoadDemoData()
+                        scope.launch { drawerState.close() }
+                    },
+                    onSwitchOrSignOut = {
+                        scope.launch { drawerState.close() }
+                        onSwitchOrSignOut()
+                    },
+                    onCheckForUpdates = {
+                        scope.launch { drawerState.close() }
+                        onCheckForUpdates()
+                    },
+                    modifier = Modifier.fillMaxSize()
+                )
             }
+        }
+    ) {
+        DaylightCanvasBackground {
+            Scaffold(
+                containerColor = Color.Transparent,
+                topBar = {
+                    LiquidGlassTopBar(
+                        state = state,
+                        hubState = hubState,
+                        onMenuClick = { scope.launch { drawerState.open() } },
+                        onOpenTravel3D = { onNavigate(AppScreen.TRAVEL) },
+                        onToggleTheme = onToggleTheme,
+                        onPrimaryTopCta = onPrimaryTopCta
+                    )
+                },
+                bottomBar = {
+                    SpatialCompactBottomBar(
+                        state = state,
+                        hubState = hubState,
+                        onNavigate = onNavigate
+                    )
+                },
+                floatingActionButton = {
+                    FloatingAssistantFab(onClick = onOpenAssistant, compact = true)
+                },
+                content = content
+            )
         }
     }
 }
 
 @Composable
-private fun StickyConsoleTopBar(
+private fun LiquidGlassTopBar(
     state: CivicUiState,
-    showMenuButton: Boolean,
+    hubState: SpatialHubUiState,
     onMenuClick: () -> Unit,
     onOpenTravel3D: () -> Unit,
-    onLoadDemoData: () -> Unit,
+    onToggleTheme: () -> Unit,
     onPrimaryTopCta: () -> Unit
 ) {
+    val isDark = state.themeMode == AppThemeMode.DARK
+    val districtLabel = hubState.activeUser?.homeDistrict?.substringBefore(",") ?: "Pathanamthitta"
+
     Surface(
         color = FrostedCardWhite,
         border = BorderStroke(1.dp, CardBorderSlate),
-        shadowElevation = 2.dp
+        shadowElevation = 3.dp
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
-                .heightIn(min = 56.dp)
+                .heightIn(min = 58.dp)
                 .padding(horizontal = 8.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
@@ -162,24 +154,42 @@ private fun StickyConsoleTopBar(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.weight(1f)
             ) {
-                if (showMenuButton) {
-                    IconButton(
-                        onClick = onMenuClick,
-                        modifier = Modifier.testTag("mobile_sidebar_toggle")
-                    ) {
-                        Icon(Icons.Filled.Menu, contentDescription = "Open navigation sidebar", tint = DeepSlateInk)
-                    }
-                }
-                Column(modifier = Modifier.padding(start = if (showMenuButton) 0.dp else 8.dp)) {
-                    Text(
-                        text = "LSG Civic & Mobility",
-                        style = MaterialTheme.typography.labelSmall.copy(color = SubtleSlateInk),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                IconButton(
+                    onClick = onMenuClick,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("mobile_sidebar_toggle")
+                ) {
+                    Icon(
+                        Icons.Filled.Menu,
+                        contentDescription = "Open slide-out navigation drawer",
+                        tint = DeepSlateInk
                     )
+                }
+                Column(modifier = Modifier.padding(end = 6.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(PeriwinkleBorder)
+                        )
+                        Text(
+                            text = "${state.currentScreen.group} · $districtLabel",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                color = PeriwinkleInk,
+                                fontWeight = FontWeight.SemiBold
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                     Text(
                         text = state.currentScreen.title,
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -188,34 +198,66 @@ private fun StickyConsoleTopBar(
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                // Direct 1-Tap Travel & 3D Explorer Shortcut in Top Bar
+                // Persistent Light / Dark Theme Toggle Pill
+                Surface(
+                    onClick = onToggleTheme,
+                    shape = RoundedCornerShape(999.dp),
+                    color = if (isDark) PeriwinkleSoftBg else SoftSlateSurface,
+                    border = BorderStroke(1.dp, if (isDark) PeriwinkleBorder else CardBorderSlate),
+                    modifier = Modifier
+                        .defaultMinSize(minHeight = 40.dp)
+                        .testTag("top_bar_theme_toggle")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (isDark) Icons.Filled.DarkMode else Icons.Filled.LightMode,
+                            contentDescription = if (isDark) "Switch to Light Mode" else "Switch to Dark Mode",
+                            tint = if (isDark) PeriwinklePrimary else HighAmber,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = if (isDark) "Dark" else "Light",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                color = DeepSlateInk,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            maxLines = 1
+                        )
+                    }
+                }
+
+                // Quick 3D Travel Shortcut (preserved for instant access & tests)
                 if (state.currentScreen != AppScreen.TRAVEL) {
                     Surface(
                         onClick = onOpenTravel3D,
-                        shape = RoundedCornerShape(10.dp),
-                        color = EmeraldSoftBg,
-                        border = BorderStroke(1.dp, EmeraldBorder),
+                        shape = RoundedCornerShape(999.dp),
+                        color = PeriwinkleSoftBg,
+                        border = BorderStroke(1.dp, PeriwinkleBorder.copy(alpha = 0.65f)),
                         modifier = Modifier
                             .defaultMinSize(minHeight = 40.dp)
                             .testTag("top_bar_travel_3d_btn")
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp),
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 7.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.Public,
-                                contentDescription = "Open Travel and 3D Explorer",
-                                tint = CivicTeal,
+                                contentDescription = "Open Travel Explorer",
+                                tint = PeriwinkleInk,
                                 modifier = Modifier.size(15.dp)
                             )
                             Text(
-                                text = "3D Travel",
+                                text = "Travel",
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    color = CivicTeal,
+                                    color = PeriwinkleInk,
                                     fontWeight = FontWeight.Bold
                                 ),
                                 maxLines = 1
@@ -224,65 +266,35 @@ private fun StickyConsoleTopBar(
                     }
                 }
 
-                // 1-Click Load Demo Data Button
+                // Contextual Primary CTA Pill
                 Surface(
-                    onClick = onLoadDemoData,
-                    shape = RoundedCornerShape(10.dp),
-                    color = if (state.demoLoadedActive) EmeraldSoftBg else HighSoftBg,
-                    border = BorderStroke(1.dp, if (state.demoLoadedActive) EmeraldBorder else HighBorder),
+                    onClick = onPrimaryTopCta,
+                    shape = RoundedCornerShape(999.dp),
+                    color = ObsidianCtaContainer,
                     modifier = Modifier
                         .defaultMinSize(minHeight = 40.dp)
-                        .testTag("load_demo_data_button")
+                        .testTag("top_bar_primary_cta")
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Icon(
-                            imageVector = if (state.demoLoadedActive) Icons.Filled.CheckCircle else Icons.Filled.AutoFixHigh,
-                            contentDescription = "Load Demo Data",
-                            tint = if (state.demoLoadedActive) EmeraldGreen else HighOrange,
-                            modifier = Modifier.size(15.dp)
+                            imageVector = if (state.currentScreen == AppScreen.INTAKE) Icons.Filled.Refresh else Icons.Filled.AddCircle,
+                            contentDescription = null,
+                            tint = ObsidianCtaContent,
+                            modifier = Modifier.size(14.dp)
                         )
                         Text(
-                            text = if (state.demoLoadedActive) "Loaded" else "Demo",
+                            text = if (state.currentScreen == AppScreen.INTAKE) "New" else "Report",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                color = if (state.demoLoadedActive) EmeraldGreen else DeepSlateInk,
+                                color = ObsidianCtaContent,
                                 fontWeight = FontWeight.Bold
                             ),
                             maxLines = 1
                         )
                     }
-                }
-
-                // Contextual Primary Top CTA
-                Button(
-                    onClick = onPrimaryTopCta,
-                    shape = RoundedCornerShape(10.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (state.currentScreen == AppScreen.INTAKE) SoftSlateSurface else CivicTeal,
-                        contentColor = if (state.currentScreen == AppScreen.INTAKE) DeepSlateInk else DaylightPureWhite
-                    ),
-                    contentPadding = PaddingValues(horizontal = 9.dp, vertical = 7.dp),
-                    modifier = Modifier
-                        .defaultMinSize(minHeight = 40.dp)
-                        .testTag("top_bar_primary_cta")
-                ) {
-                    Icon(
-                        imageVector = if (state.currentScreen == AppScreen.INTAKE) Icons.Filled.Refresh else Icons.Filled.AddCircle,
-                        contentDescription = null,
-                        modifier = Modifier.size(14.dp)
-                    )
-                    Spacer(Modifier.width(3.dp))
-                    Text(
-                        text = if (state.currentScreen == AppScreen.INTAKE) "Reset" else "Report",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            color = if (state.currentScreen == AppScreen.INTAKE) DeepSlateInk else DaylightPureWhite,
-                            fontWeight = FontWeight.Bold
-                        ),
-                        maxLines = 1
-                    )
                 }
             }
         }
@@ -290,25 +302,33 @@ private fun StickyConsoleTopBar(
 }
 
 @Composable
-private fun SidebarContent(
+private fun SlideOutDrawerContent(
     state: CivicUiState,
+    hubState: SpatialHubUiState,
     onBrandClick: () -> Unit,
     onNavigate: (AppScreen) -> Unit,
     onDepartmentClick: (MunicipalDepartment) -> Unit,
+    onSelectThemeMode: (AppThemeMode) -> Unit,
+    onLoadDemoData: () -> Unit,
+    onSwitchOrSignOut: () -> Unit,
+    onCheckForUpdates: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val activeUser = hubState.activeUser
+
     Column(
         modifier = modifier
-            .background(FrostedCardWhite)
             .verticalScroll(rememberScrollState())
+            .statusBarsPadding()
+            .navigationBarsPadding()
             .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // 1. Clickable Brand Header
+        // 1. Brand Emblem
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
+                .clip(RoundedCornerShape(16.dp))
                 .clickable(onClick = onBrandClick)
                 .padding(6.dp)
                 .testTag("sidebar_brand_header"),
@@ -317,145 +337,169 @@ private fun SidebarContent(
         ) {
             Box(
                 modifier = Modifier
-                    .size(44.dp)
+                    .size(42.dp)
                     .clip(RoundedCornerShape(13.dp))
-                    .background(Brush.linearGradient(listOf(EmeraldPrimary, CivicTeal, SkyCyanBright))),
+                    .background(Brush.linearGradient(listOf(PeriwinklePrimary, PeriwinkleBorder, CivicTeal))),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Filled.AutoAwesome, contentDescription = "CivicTriage Emblem", tint = DaylightPureWhite, modifier = Modifier.size(24.dp))
+                Icon(Icons.Filled.AutoAwesome, contentDescription = "CivicTriage Emblem", tint = DaylightPureWhite, modifier = Modifier.size(22.dp))
             }
             Column {
-                Text(
-                    "CivicTriage LSG",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold)
-                )
-                Text(
-                    "Kerala Smart Mobility & Civic",
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, color = CivicTeal)
-                )
+                Text("CivicTriage LSG", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold))
+                Text("Spatial Civic & Local Life OS", style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, color = PeriwinkleInk))
             }
         }
 
-        HorizontalDivider(color = DividerSlate)
-
-        // 2. Primary Navigation Tabs (5 items with vibrant pill gradients)
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(
-                "WORKSPACES",
-                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp, color = SubtleSlateInk),
-                modifier = Modifier.padding(horizontal = 6.dp)
-            )
-            SidebarNavItem(
-                screen = AppScreen.INTAKE,
-                icon = Icons.Filled.CameraAlt,
-                active = state.currentScreen == AppScreen.INTAKE,
-                gradient = listOf(EmeraldPrimary, CivicTeal, SkyCyanBright),
-                badgeCount = null,
-                onClick = { onNavigate(AppScreen.INTAKE) }
-            )
-            SidebarNavItem(
-                screen = AppScreen.QUEUE,
-                icon = Icons.Filled.Dashboard,
-                active = state.currentScreen == AppScreen.QUEUE,
-                gradient = listOf(SkyCyanBright, SkyBluePrimary, PoliceIndigo),
-                badgeCount = state.tickets.size,
-                onClick = { onNavigate(AppScreen.QUEUE) }
-            )
-            SidebarNavItem(
-                screen = AppScreen.POLICE,
-                icon = Icons.Filled.LocalPolice,
-                active = state.currentScreen == AppScreen.POLICE,
-                gradient = listOf(PoliceIndigo, PoliceRoyalNavy, SkyBluePrimary),
-                badgeCount = state.openPoliceCaseCount.takeIf { it > 0 },
-                onClick = { onNavigate(AppScreen.POLICE) }
-            )
-            SidebarNavItem(
-                screen = AppScreen.TRAVEL,
-                icon = Icons.Filled.Public,
-                active = state.currentScreen == AppScreen.TRAVEL,
-                gradient = listOf(EmeraldPrimary, SkyCyanBright, HighAmber),
-                badgeCount = state.corridorHazards.size.takeIf { it > 0 },
-                onClick = { onNavigate(AppScreen.TRAVEL) }
-            )
-            SidebarNavItem(
-                screen = AppScreen.POLICY,
-                icon = Icons.Filled.Gavel,
-                active = state.currentScreen == AppScreen.POLICY,
-                gradient = listOf(HighAmber, HighOrange, CriticalRose),
-                badgeCount = null,
-                onClick = { onNavigate(AppScreen.POLICY) }
-            )
-        }
-
-        HorizontalDivider(color = DividerSlate)
-
-        // 3. Municipal Departments Quick-Filter Section (all 6 departments)
-        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text(
-                "MUNICIPAL DEPARTMENTS",
-                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp, color = SubtleSlateInk),
-                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-            )
-            MunicipalDepartment.sixMunicipalDepartments.forEach { dept ->
-                val count = state.tickets.count { it.department == dept }
+        // 2. Active User Profile Card + Switch Account / Sign Out
+        LiquidGlassCard(
+            cornerRadius = 18.dp,
+            isHighlighted = true,
+            contentPadding = PaddingValues(12.dp)
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .clickable { onDepartmentClick(dept) }
-                        .padding(horizontal = 10.dp, vertical = 8.dp)
-                        .testTag("sidebar_dept_${dept.name.lowercase()}"),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(Brush.linearGradient(listOf(PeriwinklePrimary, PeriwinkleBorder))),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(9.dp)
-                                .clip(CircleShape)
-                                .background(dept.accentColor)
-                        )
                         Text(
-                            text = dept.shortName,
-                            style = MaterialTheme.typography.bodySmall.copy(color = DeepSlateInk, fontWeight = FontWeight.Medium)
+                            text = (activeUser?.fullName ?: "GU").take(2).uppercase(),
+                            style = MaterialTheme.typography.labelLarge.copy(color = DaylightPureWhite, fontWeight = FontWeight.ExtraBold)
                         )
                     }
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = if (count > 0) dept.softBg else SoftSlateSurface
-                    ) {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "$count",
-                            style = MonoCodeStyle.copy(
-                                fontSize = 11.sp,
-                                color = if (count > 0) dept.accentColor else SubtleSlateInk
-                            ),
-                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                            text = activeUser?.fullName ?: "Demo Citizen",
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
+                        Text(
+                            text = activeUser?.homeDistrict ?: "Pathanamthitta, Kerala",
+                            style = MaterialTheme.typography.bodySmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    StatusPill(
+                        label = hubState.cloudSyncStatus,
+                        accent = PeriwinkleInk,
+                        bg = PeriwinkleSoftBg
+                    )
+                    TextButton(
+                        onClick = onSwitchOrSignOut,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                        modifier = Modifier.testTag("drawer_switch_account_btn")
+                    ) {
+                        Icon(Icons.Filled.SwapHoriz, contentDescription = null, modifier = Modifier.size(15.dp), tint = PeriwinkleInk)
+                        Spacer(Modifier.width(4.dp))
+                        Text("Switch / Sign Out", fontSize = 11.sp, color = PeriwinkleInk, fontWeight = FontWeight.Bold)
                     }
                 }
             }
         }
 
-        Spacer(Modifier.height(10.dp))
+        // 3. Grouped Navigation: Civic & Governance
+        DrawerGroupHeader("CIVIC & GOVERNANCE")
+        DrawerNavItem(AppScreen.INTAKE, Icons.Filled.CameraAlt, state.currentScreen == AppScreen.INTAKE, null) { onNavigate(AppScreen.INTAKE) }
+        DrawerNavItem(AppScreen.QUEUE, Icons.Filled.Dashboard, state.currentScreen == AppScreen.QUEUE, state.tickets.size) { onNavigate(AppScreen.QUEUE) }
+        DrawerNavItem(AppScreen.POLICE, Icons.Filled.LocalPolice, state.currentScreen == AppScreen.POLICE, state.openPoliceCaseCount.takeIf { it > 0 }) { onNavigate(AppScreen.POLICE) }
+        DrawerNavItem(AppScreen.KSMART, Icons.Filled.AccountBalance, state.currentScreen == AppScreen.KSMART, hubState.ksmartRequests.size.takeIf { it > 0 }) { onNavigate(AppScreen.KSMART) }
+        DrawerNavItem(AppScreen.POLICY, Icons.Filled.Gavel, state.currentScreen == AppScreen.POLICY, null) { onNavigate(AppScreen.POLICY) }
 
-        // 4. Sidebar Footer Card
-        Surface(
-            shape = RoundedCornerShape(14.dp),
-            color = SkySoftBg,
-            border = BorderStroke(1.dp, SkyBorder)
-        ) {
-            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    "K-SMART Triage Standard",
-                    style = MaterialTheme.typography.labelLarge.copy(color = PoliceRoyalNavy)
+        HorizontalDivider(color = DividerSlate)
+
+        // 4. Grouped Navigation: Mobility & Local Life Hubs
+        DrawerGroupHeader("MOBILITY & LOCAL LIFE HUBS")
+        DrawerNavItem(AppScreen.TRAVEL, Icons.Filled.FlightTakeoff, state.currentScreen == AppScreen.TRAVEL, state.bookedTickets.size.takeIf { it > 0 }) { onNavigate(AppScreen.TRAVEL) }
+        DrawerNavItem(AppScreen.HEALTHCARE, Icons.Filled.LocalHospital, state.currentScreen == AppScreen.HEALTHCARE, hubState.appointments.size.takeIf { it > 0 }) { onNavigate(AppScreen.HEALTHCARE) }
+        DrawerNavItem(AppScreen.EDUCATION, Icons.Filled.School, state.currentScreen == AppScreen.EDUCATION, (hubState.studyPlans.size + hubState.jobApplications.size).takeIf { it > 0 }) { onNavigate(AppScreen.EDUCATION) }
+        DrawerNavItem(AppScreen.LIFESTYLE, Icons.Filled.Restaurant, state.currentScreen == AppScreen.LIFESTYLE, hubState.foodOrders.size.takeIf { it > 0 }) { onNavigate(AppScreen.LIFESTYLE) }
+
+        HorizontalDivider(color = DividerSlate)
+
+        // 5. Light / Dark Mode Switcher
+        DrawerGroupHeader("APPEARANCE")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AppThemeMode.entries.forEach { mode ->
+                PeriwinkleFilterChip(
+                    label = mode.label,
+                    selected = state.themeMode == mode,
+                    onClick = { onSelectThemeMode(mode) },
+                    icon = if (mode == AppThemeMode.DEFAULT) Icons.Filled.LightMode else Icons.Filled.DarkMode,
+                    testTagName = "theme_option_${mode.name.lowercase()}",
+                    modifier = Modifier.weight(1f)
                 )
-                Text(
-                    "Multimodal visual cross-check & 3D regional mobility for Kerala Local Self-Governments.",
-                    style = MaterialTheme.typography.bodySmall.copy(color = MutedSlateInk, lineHeight = 16.sp)
+            }
+        }
+
+        // 6. Utilities: Load Demo Data & Check for App Updates
+        DrawerGroupHeader("TOOLS & UPDATES")
+        Surface(
+            onClick = onLoadDemoData,
+            shape = RoundedCornerShape(14.dp),
+            color = HighSoftBg,
+            border = BorderStroke(1.dp, HighBorder),
+            modifier = Modifier
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = 46.dp)
+                .testTag("load_demo_data_button")
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = HighOrange, modifier = Modifier.size(18.dp))
+                Text("✨ Load Demo Data (All Hubs)", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
+            }
+        }
+
+        Surface(
+            onClick = onCheckForUpdates,
+            shape = RoundedCornerShape(14.dp),
+            color = SoftSlateSurface,
+            border = BorderStroke(1.dp, CardBorderSlate),
+            modifier = Modifier
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = 46.dp)
+                .testTag("drawer_check_updates_btn")
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(Icons.Filled.SystemUpdate, contentDescription = null, tint = PeriwinkleInk, modifier = Modifier.size(18.dp))
+                Text("Check for App Updates", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
+            }
+        }
+
+        // Compact Municipal Dept quick-filter
+        DrawerGroupHeader("LSG DEPARTMENTS")
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            MunicipalDepartment.sixMunicipalDepartments.forEach { dept ->
+                val count = state.tickets.count { it.department == dept }
+                AssistChip(
+                    onClick = { onDepartmentClick(dept) },
+                    label = { Text("${dept.shortName} ($count)", fontSize = 11.sp) }
                 )
             }
         }
@@ -463,74 +507,97 @@ private fun SidebarContent(
 }
 
 @Composable
-private fun SidebarNavItem(
+private fun DrawerGroupHeader(title: String) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp, color = SubtleSlateInk, fontWeight = FontWeight.Bold),
+        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+    )
+}
+
+@Composable
+private fun DrawerNavItem(
     screen: AppScreen,
     icon: ImageVector,
     active: Boolean,
-    gradient: List<Color>,
     badgeCount: Int?,
     onClick: () -> Unit
 ) {
-    val mod = if (active) {
-        Modifier
+    val shape = RoundedCornerShape(15.dp)
+    Box(
+        modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(Brush.horizontalGradient(gradient))
+            .defaultMinSize(minHeight = 46.dp)
+            .clip(shape)
+            .then(
+                if (active) {
+                    Modifier
+                        .background(PeriwinkleAuraBrush)
+                        .border(BorderStroke(1.5.dp, PeriwinkleBorder), shape)
+                } else Modifier
+            )
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 11.dp)
-    } else {
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 11.dp)
-    }
-
-    Row(
-        modifier = mod.testTag("sidebar_nav_${screen.routeId}"),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
+            .padding(horizontal = 12.dp, vertical = 10.dp)
+            .testTag("sidebar_nav_${screen.routeId}")
     ) {
         Row(
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = screen.title,
-                tint = if (active) DaylightPureWhite else MutedSlateInk,
-                modifier = Modifier.size(19.dp)
-            )
-            Text(
-                text = screen.title,
-                style = MaterialTheme.typography.labelLarge.copy(
-                    color = if (active) DaylightPureWhite else DeepSlateInk,
-                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium
-                )
-            )
-        }
-        if (badgeCount != null) {
-            Surface(
-                shape = CircleShape,
-                color = if (active) DaylightPureWhite.copy(alpha = 0.25f) else SoftSlateSurface
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.weight(1f)
             ) {
-                Text(
-                    text = "$badgeCount",
-                    style = MonoCodeStyle.copy(
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (active) DaylightPureWhite else DeepSlateInk
-                    ),
-                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                if (active) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(PeriwinkleBorder)
+                    )
+                }
+                Icon(
+                    imageVector = icon,
+                    contentDescription = screen.title,
+                    tint = if (active) PeriwinkleInk else MutedSlateInk,
+                    modifier = Modifier.size(19.dp)
                 )
+                Text(
+                    text = screen.title,
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        color = if (active) PeriwinkleInk else DeepSlateInk,
+                        fontWeight = if (active) FontWeight.ExtraBold else FontWeight.Medium
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (badgeCount != null) {
+                Surface(
+                    shape = CircleShape,
+                    color = if (active) PeriwinkleBorder else SoftSlateSurface
+                ) {
+                    Text(
+                        text = "$badgeCount",
+                        style = MonoCodeStyle.copy(
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (active) DaylightPureWhite else DeepSlateInk
+                        ),
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-private fun CompactBottomNavBar(
+private fun SpatialCompactBottomBar(
     state: CivicUiState,
+    hubState: SpatialHubUiState,
     onNavigate: (AppScreen) -> Unit
 ) {
     NavigationBar(
@@ -539,11 +606,11 @@ private fun CompactBottomNavBar(
         windowInsets = WindowInsets.navigationBars
     ) {
         val navItems = listOf(
-            Triple(AppScreen.INTAKE, Icons.Filled.CameraAlt, null),
-            Triple(AppScreen.QUEUE, Icons.Filled.Dashboard, state.tickets.size),
-            Triple(AppScreen.POLICE, Icons.Filled.LocalPolice, state.openPoliceCaseCount.takeIf { it > 0 }),
-            Triple(AppScreen.TRAVEL, Icons.Filled.Public, state.corridorHazards.size.takeIf { it > 0 }),
-            Triple(AppScreen.POLICY, Icons.Filled.Gavel, null)
+            Triple(AppScreen.INTAKE, Icons.Filled.CameraAlt, state.tickets.size.takeIf { it > 0 }),
+            Triple(AppScreen.TRAVEL, Icons.Filled.FlightTakeoff, state.bookedTickets.size.takeIf { it > 0 }),
+            Triple(AppScreen.HEALTHCARE, Icons.Filled.LocalHospital, hubState.appointments.size.takeIf { it > 0 }),
+            Triple(AppScreen.EDUCATION, Icons.Filled.School, null),
+            Triple(AppScreen.LIFESTYLE, Icons.Filled.Restaurant, hubState.foodOrders.size.takeIf { it > 0 })
         )
         navItems.forEach { (screen, icon, badge) ->
             val selected = state.currentScreen == screen
@@ -555,9 +622,9 @@ private fun CompactBottomNavBar(
                     BadgedBox(
                         badge = {
                             if (badge != null) {
-                                Badge(
-                                    containerColor = if (screen == AppScreen.POLICE) PoliceIndigo else if (screen == AppScreen.TRAVEL) CriticalRose else SkyBluePrimary
-                                ) { Text("$badge") }
+                                Badge(containerColor = PeriwinkleBorder, contentColor = DaylightPureWhite) {
+                                    Text("$badge")
+                                }
                             }
                         }
                     ) {
@@ -579,9 +646,9 @@ private fun CompactBottomNavBar(
                 },
                 alwaysShowLabel = true,
                 colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = CivicTeal,
-                    selectedTextColor = CivicTeal,
-                    indicatorColor = EmeraldSoftBg,
+                    selectedIconColor = PeriwinkleInk,
+                    selectedTextColor = PeriwinkleInk,
+                    indicatorColor = PeriwinkleSoftBg,
                     unselectedIconColor = SubtleSlateInk,
                     unselectedTextColor = SubtleSlateInk
                 )

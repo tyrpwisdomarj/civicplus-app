@@ -1,11 +1,13 @@
 package com.example.viewmodel
 
 import android.app.Application
+import android.content.Context
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.ai.CivicAiService
 import com.example.data.*
+import com.example.ui.theme.AppThemeMode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
@@ -25,6 +27,7 @@ enum class OfficerDeskTab { MUNICIPAL, SHO }
 data class CivicUiState(
     val currentScreen: AppScreen = AppScreen.INTAKE,
     val screenBackStack: List<AppScreen> = emptyList(),
+    val themeMode: AppThemeMode = AppThemeMode.DEFAULT,
     val demoLoadedActive: Boolean = false,
     val toastMessage: String? = null,
 
@@ -147,9 +150,14 @@ class CivicTriageViewModel(application: Application) : AndroidViewModel(applicat
 
     private val repository = CivicRepository(CivicDatabase.getInstance(application))
     private val aiService = CivicAiService()
+    private val themePrefs = application.getSharedPreferences("civictriage_theme_prefs", Context.MODE_PRIVATE)
 
     private val _uiState = MutableStateFlow(
         CivicUiState(
+            themeMode = run {
+                val saved = themePrefs.getString("app_theme_mode", AppThemeMode.DEFAULT.name)
+                AppThemeMode.entries.firstOrNull { it.name == saved } ?: AppThemeMode.DEFAULT
+            },
             policeIncidentDateTime = currentLocalDateTime(),
             assistantMessages = listOf(
                 ChatMessage(
@@ -206,6 +214,17 @@ class CivicTriageViewModel(application: Application) : AndroidViewModel(applicat
     fun clearToast() = _uiState.update { it.copy(toastMessage = null) }
 
     fun showToast(msg: String) = _uiState.update { it.copy(toastMessage = msg) }
+
+    // --- Theme Mode (Default Daylight / Dark) ---
+    fun setThemeMode(mode: AppThemeMode) {
+        themePrefs.edit().putString("app_theme_mode", mode.name).apply()
+        _uiState.update { it.copy(themeMode = mode) }
+    }
+
+    fun toggleThemeMode() {
+        val next = if (_uiState.value.themeMode == AppThemeMode.DARK) AppThemeMode.DEFAULT else AppThemeMode.DARK
+        setThemeMode(next)
+    }
 
     // --- Navigation ---
     fun navigateTo(screen: AppScreen) {
@@ -949,6 +968,67 @@ class CivicTriageViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun confirmTravelBooking() = openPaymentCheckout()
+
+    fun syncUserProfile(profile: UserAccountProfile) {
+        val districtPrefix = profile.homeDistrict.substringBefore(",").trim().lowercase()
+        val matchedHub = SeedDataFactory.keralaAndSouthIndiaHubs.firstOrNull {
+            it.name.lowercase().contains(districtPrefix)
+        }
+        _uiState.update { state ->
+            state.copy(
+                passengerName = profile.fullName,
+                travelOriginCode = matchedHub?.code ?: state.travelOriginCode,
+                policeDistrictCode = matchedHub?.code ?: state.policeDistrictCode
+            )
+        }
+    }
+
+    fun bookPanIndiaOrGlobalTicket(
+        channel: String,
+        serviceName: String,
+        originHub: String,
+        destinationHub: String,
+        destCode: String,
+        seatNumber: String,
+        travelClass: String,
+        passengerName: String,
+        actualFare: Int,
+        paidFare: Int,
+        utr: String
+    ) {
+        viewModelScope.launch {
+            val pnr = (1..10).map { Random.nextInt(0, 10) }.joinToString("").let {
+                if (it.startsWith("0")) "7${it.drop(1)}" else it
+            }
+            val booked = BookedTravelTicket(
+                pnr = pnr,
+                channel = channel,
+                originHub = originHub,
+                destinationHub = destinationHub,
+                originDistrict = _uiState.value.travelOriginCode,
+                destinationDistrict = destCode,
+                serviceName = serviceName,
+                travelClass = travelClass,
+                seatNumber = seatNumber,
+                passengerName = passengerName.ifBlank { "Kerala Traveler" },
+                passengerAge = _uiState.value.passengerAgeText.toIntOrNull() ?: 26,
+                travelDate = _uiState.value.travelDate.ifBlank { SeedDataFactory.tomorrowDateIso() },
+                actualFare = actualFare,
+                paidFare = paidFare,
+                isDemoFare = paidFare == 1,
+                utrNumber = utr,
+                createdAt = currentIstStamp(),
+                updatedTimestamp = System.currentTimeMillis()
+            )
+            repository.upsertBookedTicket(booked)
+            _uiState.update {
+                it.copy(
+                    lastBookedPnr = pnr,
+                    toastMessage = "QR e-Ticket Issued! PNR $pnr · $serviceName Seat $seatNumber (UTR $utr)"
+                )
+            }
+        }
+    }
 
     // --- Global Floating Context-Aware AI Assistant ---
     fun toggleAssistant(open: Boolean) = _uiState.update { it.copy(isAssistantOpen = open, assistantError = null) }

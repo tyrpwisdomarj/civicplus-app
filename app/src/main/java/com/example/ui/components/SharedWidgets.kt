@@ -57,7 +57,7 @@ fun DaylightCanvasBackground(
             .fillMaxSize()
             .background(
                 Brush.linearGradient(
-                    colors = listOf(DaylightSkyWash, DaylightPureWhite, DaylightEmeraldWash),
+                    colors = listOf(DaylightSkyWash, CivicCanvasCenter, DaylightEmeraldWash),
                     start = Offset(0f, 0f),
                     end = Offset(1200f, 1800f)
                 )
@@ -104,13 +104,14 @@ data class HelplineItem(
     val icon: ImageVector
 )
 
-val keralaEmergencyHelplines = listOf(
-    HelplineItem("112", "Police / ERSS", "24x7 Emergency", CriticalRose, CriticalSoftBg, CriticalBorder, Icons.Filled.LocalPolice),
-    HelplineItem("1930", "Cyber Fraud", "National Helpline", PoliceIndigo, PoliceSoftBg, PoliceBorder, Icons.Filled.Security),
-    HelplineItem("1912", "KSEB Power", "Live Wire Faults", HighAmber, HighSoftBg, HighBorder, Icons.Filled.Bolt),
-    HelplineItem("1916", "KWA Water", "Burst Pipes", SkyBluePrimary, SkySoftBg, SkyBorder, Icons.Filled.WaterDrop),
-    HelplineItem("1077", "Disaster Room", "District Control", EmeraldPrimary, EmeraldSoftBg, EmeraldBorder, Icons.Filled.Campaign)
-)
+val keralaEmergencyHelplines: List<HelplineItem>
+    get() = listOf(
+        HelplineItem("112", "Police / ERSS", "24x7 Emergency", CriticalRose, CriticalSoftBg, CriticalBorder, Icons.Filled.LocalPolice),
+        HelplineItem("1930", "Cyber Fraud", "National Helpline", PoliceIndigo, PoliceSoftBg, PoliceBorder, Icons.Filled.Security),
+        HelplineItem("1912", "KSEB Power", "Live Wire Faults", HighAmber, HighSoftBg, HighBorder, Icons.Filled.Bolt),
+        HelplineItem("1916", "KWA Water", "Burst Pipes", SkyBluePrimary, SkySoftBg, SkyBorder, Icons.Filled.WaterDrop),
+        HelplineItem("1077", "Disaster Room", "District Control", EmeraldPrimary, EmeraldSoftBg, EmeraldBorder, Icons.Filled.Campaign)
+    )
 
 fun dialHelpline(context: Context, number: String) {
     try {
@@ -623,7 +624,7 @@ fun QrVerificationCode(
                 for (c in 0 until n) {
                     if (matrix[r][c]) {
                         drawRect(
-                            color = DeepSlateInk,
+                            color = StaticDarkSlate,
                             topLeft = Offset(c * cellW, r * cellH),
                             size = Size(cellW + 0.5f, cellH + 0.5f)
                         )

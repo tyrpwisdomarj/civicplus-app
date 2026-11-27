@@ -1,0 +1,130 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidRecordType(t) {
+      return t in [
+        'ticket',
+        'police_case',
+        'booking',
+        'ksmart_service',
+        'petition',
+        'hospital_appointment',
+        'study_plan',
+        'admission',
+        'job_app',
+        'weekend_plan',
+        'food_order',
+        'expense',
+        'chat_message'
+      ];
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 100 &&
+             data.homeDistrict is string && data.homeDistrict.size() >= 1 && data.homeDistrict.size() <= 100 &&
+             data.accountRole in ['CITIZEN', 'OFFICER'] &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 150)) &&
+             (!('academicTrack' in data) || (data.academicTrack is string && data.academicTrack.size() <= 160)) &&
+             (!('abhaId' in data) || (data.abhaId is string && data.abhaId.size() <= 32)) &&
+             (!('monthlyBudgetInr' in data) || (data.monthlyBudgetInr is int && data.monthlyBudgetInr >= 0 && data.monthlyBudgetInr <= 10000000)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidVaultRecord(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             isValidRecordType(data.recordType) &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 240 &&
+             data.status is string && data.status.size() >= 1 && data.status.size() <= 80 &&
+             (!('subtitle' in data) || (data.subtitle is string && data.subtitle.size() <= 600)) &&
+             (!('category' in data) || (data.category is string && data.category.size() <= 120)) &&
+             (!('district' in data) || (data.district is string && data.district.size() <= 120)) &&
+             (!('amountInr' in data) || (data.amountInr is int && data.amountInr >= 0 && data.amountInr <= 10000000)) &&
+             (!('metadata' in data) || (data.metadata is map && data.metadata.size() <= 30)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'fullName', 'homeDistrict', 'accountRole', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'fullName', 'email', 'homeDistrict', 'accountRole',
+                         'academicTrack', 'abhaId', 'monthlyBudgetInr', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'fullName', 'email', 'homeDistrict', 'accountRole',
+                         'academicTrack', 'abhaId', 'monthlyBudgetInr', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /vault/{recordId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(recordId);
+        allow list: if isOwner(userId) && isValidId(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(recordId) &&
+                         incoming().keys().hasAll(['userId', 'recordType', 'title', 'status', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'recordType', 'title', 'subtitle', 'status',
+                           'category', 'district', 'amountInr', 'metadata', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidVaultRecord(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(recordId) &&
+                         isValidVaultRecord(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().recordType == existing().recordType &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'subtitle', 'status', 'category', 'district',
+                           'amountInr', 'metadata', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(recordId);
+      }
+    }
+  }
+}

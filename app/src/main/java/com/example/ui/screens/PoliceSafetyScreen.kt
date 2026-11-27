@@ -724,7 +724,7 @@ private fun PoliceAcknowledgementColumn(
                         Surface(
                             onClick = { viewModel.selectActivePoliceCase(item.caseRefId) },
                             shape = RoundedCornerShape(12.dp),
-                            color = if (selected) PoliceSoftBg else DaylightPureWhite,
+                            color = if (selected) PoliceSoftBg else CivicSurfaceElevated,
                             border = BorderStroke(if (selected) 1.5.dp else 1.dp, if (selected) PoliceIndigo else CardBorderSlate),
                             modifier = Modifier
                                 .fillMaxWidth()

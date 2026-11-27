@@ -377,7 +377,7 @@ private fun MunicipalQueueSection(
                     Surface(
                         onClick = { viewModel.selectQueueTicket(ticket.id) },
                         shape = RoundedCornerShape(14.dp),
-                        color = if (isSelected) SkySoftBg else DaylightPureWhite,
+                        color = if (isSelected) SkySoftBg else CivicSurfaceElevated,
                         border = BorderStroke(if (isSelected) 1.5.dp else 1.dp, if (isSelected) SkyBluePrimary else CardBorderSlate),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -684,7 +684,7 @@ private fun PoliceShoDeskSection(
                     Surface(
                         onClick = { viewModel.selectShoCase(pCase.caseRefId) },
                         shape = RoundedCornerShape(14.dp),
-                        color = if (isSelected) PoliceSoftBg else DaylightPureWhite,
+                        color = if (isSelected) PoliceSoftBg else CivicSurfaceElevated,
                         border = BorderStroke(if (isSelected) 1.5.dp else 1.dp, if (isSelected) PoliceIndigo else CardBorderSlate),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -820,7 +820,7 @@ private fun RepairVerificationModal(
     ) {
         Surface(
             shape = RoundedCornerShape(20.dp),
-            color = DaylightPureWhite,
+            color = CivicSurfaceElevated,
             border = BorderStroke(1.dp, CardBorderSlate),
             modifier = Modifier
                 .fillMaxWidth(0.94f)

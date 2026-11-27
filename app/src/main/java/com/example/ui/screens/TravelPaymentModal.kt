@@ -53,7 +53,7 @@ fun TravelPaymentModal(
     ) {
         Surface(
             shape = RoundedCornerShape(22.dp),
-            color = DaylightPureWhite,
+            color = CivicSurfaceElevated,
             border = BorderStroke(1.dp, CardBorderSlate),
             shadowElevation = 10.dp,
             modifier = Modifier

@@ -546,7 +546,7 @@ private fun TriageResultPanel(
                         Surface(
                             onClick = { viewModel.selectRecentTicketOnIntake(ticket.id) },
                             shape = RoundedCornerShape(12.dp),
-                            color = DaylightPureWhite,
+                            color = CivicSurfaceElevated,
                             border = BorderStroke(1.dp, CardBorderSlate),
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -606,7 +606,7 @@ private fun TriageResultPanel(
                         Surface(
                             onClick = { showRawJson = false },
                             shape = RoundedCornerShape(8.dp),
-                            color = if (!showRawJson) DaylightPureWhite else Color.Transparent,
+                            color = if (!showRawJson) CivicSurfaceElevated else Color.Transparent,
                             modifier = Modifier.testTag("toggle_ksmart_ticket")
                         ) {
                             Text(
@@ -620,7 +620,7 @@ private fun TriageResultPanel(
                         Surface(
                             onClick = { showRawJson = true },
                             shape = RoundedCornerShape(8.dp),
-                            color = if (showRawJson) DaylightPureWhite else Color.Transparent,
+                            color = if (showRawJson) CivicSurfaceElevated else Color.Transparent,
                             modifier = Modifier.testTag("toggle_raw_json")
                         ) {
                             Text(
@@ -755,7 +755,7 @@ private fun TriageResultPanel(
                             StatusPill(
                                 label = "Confirmed by ${ticket.corroborationCount} citizens",
                                 accent = HighOrange,
-                                bg = DaylightPureWhite
+                                bg = CivicSurfaceElevated
                             )
                         }
                     }
@@ -765,7 +765,7 @@ private fun TriageResultPanel(
 
                 if (showRawJson) {
                     Surface(
-                        color = DeepSlateInk,
+                        color = StaticDarkSlate,
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {

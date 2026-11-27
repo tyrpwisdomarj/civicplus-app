@@ -5,12 +5,16 @@ import com.example.ui.theme.*
 import org.json.JSONArray
 import org.json.JSONObject
 
-enum class AppScreen(val routeId: String, val title: String, val shortTitle: String) {
-    INTAKE("intake", "Citizen Report", "Report"),
-    QUEUE("queue", "Officer Dashboard", "Queue"),
-    POLICE("police", "Police & Safety", "Police"),
-    TRAVEL("travel", "Travel & 3D Explorer", "3D Travel"),
-    POLICY("policy", "Routing Policy", "Policy")
+enum class AppScreen(val routeId: String, val title: String, val shortTitle: String, val group: String) {
+    INTAKE("intake", "Citizen Triage", "Report", "Civic & Governance"),
+    QUEUE("queue", "Officer & SHO Desk", "Queue", "Civic & Governance"),
+    POLICE("police", "Police & Safety Desk", "Police", "Civic & Governance"),
+    KSMART("ksmart", "K-SMART Public Services", "K-SMART", "Civic & Governance"),
+    POLICY("policy", "Routing Policy", "Policy", "Civic & Governance"),
+    TRAVEL("travel", "Pan-India & Global Travel", "Travel", "Mobility & Local Life"),
+    HEALTHCARE("healthcare", "Healthcare & Hospitals", "Health", "Mobility & Local Life"),
+    EDUCATION("education", "Education & Jobs", "Edu/Jobs", "Mobility & Local Life"),
+    LIFESTYLE("lifestyle", "Lifestyle, Weekend & Food AI", "Lifestyle", "Mobility & Local Life")
 }
 
 enum class MunicipalDepartment(
@@ -19,7 +23,6 @@ enum class MunicipalDepartment(
     val slaTarget: String,
     val helpline: String,
     val accentColor: Color,
-    val softBg: Color,
     val isMunicipalQueueDept: Boolean = true
 ) {
     KSEB(
@@ -27,48 +30,42 @@ enum class MunicipalDepartment(
         shortName = "KSEB Power",
         slaTarget = "2 Hours (Immediate)",
         helpline = "1912",
-        accentColor = CriticalRose,
-        softBg = CriticalSoftBg
+        accentColor = CriticalRose
     ),
     PWD(
         fullName = "PWD Roads & Bridges",
         shortName = "PWD Roads",
         slaTarget = "12 Hours (High)",
         helpline = "1800-425-7771",
-        accentColor = HighOrange,
-        softBg = HighSoftBg
+        accentColor = HighOrange
     ),
     KWA(
         fullName = "KWA Water & Drainage",
         shortName = "KWA Water",
         slaTarget = "24 Hours (Medium)",
         helpline = "1916",
-        accentColor = SkyBluePrimary,
-        softBg = SkySoftBg
+        accentColor = SkyBluePrimary
     ),
     SANITATION(
         fullName = "Waste & Sanitation",
         shortName = "Sanitation",
         slaTarget = "24 Hours (Standard)",
         helpline = "155304",
-        accentColor = EmeraldPrimary,
-        softBg = EmeraldSoftBg
+        accentColor = EmeraldPrimary
     ),
     PUBLIC_SAFETY(
         fullName = "Public Safety & Encroachment",
         shortName = "Public Safety",
         slaTarget = "4 Hours (Joint SHO)",
         helpline = "112",
-        accentColor = PoliceIndigo,
-        softBg = PoliceSoftBg
+        accentColor = PoliceIndigo
     ),
     LSG_ADMIN(
         fullName = "LSG Engineering & Admin",
         shortName = "LSG Admin",
         slaTarget = "48 Hours (Routine)",
         helpline = "1077",
-        accentColor = CivicTeal,
-        softBg = EmeraldSoftBg
+        accentColor = CivicTeal
     ),
     INVALID_OTHER(
         fullName = "Invalid / Other",
@@ -76,9 +73,19 @@ enum class MunicipalDepartment(
         slaTarget = "N/A (Guardrail)",
         helpline = "—",
         accentColor = BookedSlate,
-        softBg = BookedSoftBg,
         isMunicipalQueueDept = false
     );
+
+    val softBg: Color
+        get() = when (this) {
+            KSEB -> CriticalSoftBg
+            PWD -> HighSoftBg
+            KWA -> SkySoftBg
+            SANITATION -> EmeraldSoftBg
+            PUBLIC_SAFETY -> PoliceSoftBg
+            LSG_ADMIN -> EmeraldSoftBg
+            INVALID_OTHER -> BookedSoftBg
+        }
 
     companion object {
         val sixMunicipalDepartments: List<MunicipalDepartment> = entries.filter { it.isMunicipalQueueDept }
@@ -251,11 +258,19 @@ enum class PoliceCaseStatus(val label: String, val stepIndex: Int) {
     }
 }
 
-enum class PolicePriority(val label: String, val accentColor: Color, val softBg: Color) {
-    CRITICAL("Critical / Immediate", CriticalRose, CriticalSoftBg),
-    HIGH("High", HighOrange, HighSoftBg),
-    MEDIUM("Medium", SkyBluePrimary, SkySoftBg),
-    STANDARD("Standard", PoliceIndigo, PoliceSoftBg);
+enum class PolicePriority(val label: String, val accentColor: Color) {
+    CRITICAL("Critical / Immediate", CriticalRose),
+    HIGH("High", HighOrange),
+    MEDIUM("Medium", SkyBluePrimary),
+    STANDARD("Standard", PoliceIndigo);
+
+    val softBg: Color
+        get() = when (this) {
+            CRITICAL -> CriticalSoftBg
+            HIGH -> HighSoftBg
+            MEDIUM -> SkySoftBg
+            STANDARD -> PoliceSoftBg
+        }
 
     companion object {
         fun fromRaw(raw: String): PolicePriority {
@@ -418,7 +433,10 @@ data class ChatMessage(
     val isUser: Boolean,
     val text: String,
     val timestamp: String,
-    val isStreaming: Boolean = false
+    val isStreaming: Boolean = false,
+    val actionScreen: AppScreen? = null,
+    val actionLabel: String = "",
+    val attachedPhotoLabel: String = ""
 )
 
 data class TravelLandmark(

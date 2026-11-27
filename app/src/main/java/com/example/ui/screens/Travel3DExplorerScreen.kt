@@ -42,153 +42,219 @@ import kotlin.math.sin
 fun Travel3DExplorerScreen(
     state: CivicUiState,
     viewModel: CivicTriageViewModel,
-    contentPadding: PaddingValues
+    contentPadding: PaddingValues,
+    activeUserDistrict: String = "Pathanamthitta, Kerala",
+    activeUserName: String = "",
+    onLogTravelExpense: (title: String, amountInr: Int, utr: String) -> Unit = { _, _, _ -> }
 ) {
     BackHandler { viewModel.navigateBack() }
+    var travelScope by remember { mutableStateOf(TravelScope.KERALA) }
 
-    BoxWithConstraints(
+    Column(
         modifier = Modifier
             .fillMaxSize()
             .padding(contentPadding)
-            .padding(horizontal = 12.dp, vertical = 10.dp)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        val isWide = maxWidth >= 860.dp
+        // Periwinkle-Tinted 3-Scope Travel Switcher: Kerala 3D | 28 States & 8 UTs | Global Flights
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            PeriwinkleFilterChip(
+                label = "Kerala 3D",
+                selected = travelScope == TravelScope.KERALA,
+                onClick = { travelScope = TravelScope.KERALA },
+                icon = Icons.Filled.Terrain,
+                testTagName = "travel_scope_kerala"
+            )
+            PeriwinkleFilterChip(
+                label = "28 States & 8 UTs",
+                selected = travelScope == TravelScope.PAN_INDIA,
+                onClick = { travelScope = TravelScope.PAN_INDIA },
+                icon = Icons.Filled.Map,
+                badge = "36",
+                testTagName = "travel_scope_pan_india"
+            )
+            PeriwinkleFilterChip(
+                label = "Global Flights",
+                selected = travelScope == TravelScope.GLOBAL,
+                onClick = { travelScope = TravelScope.GLOBAL },
+                icon = Icons.Filled.FlightTakeoff,
+                badge = "8",
+                testTagName = "travel_scope_global"
+            )
+        }
 
-        if (isWide) {
-            Row(
-                modifier = Modifier.fillMaxSize(),
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                Interactive3DKeralaMapCard(
-                    state = state,
-                    viewModel = viewModel,
-                    modifier = Modifier
-                        .weight(0.60f)
-                        .fillMaxHeight()
-                )
-                DaylightRoutePlannerDrawer(
-                    state = state,
-                    viewModel = viewModel,
-                    modifier = Modifier
-                        .weight(0.40f)
-                        .widthIn(min = 390.dp, max = 475.dp)
-                        .fillMaxHeight()
-                        .verticalScroll(rememberScrollState())
+        if (travelScope != TravelScope.KERALA) {
+            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                PanIndiaGlobalTravelPanel(
+                    scope = travelScope,
+                    originLabel = activeUserDistrict,
+                    passengerName = activeUserName.ifBlank { state.passengerName },
+                    onJumpToKerala3D = { travelScope = TravelScope.KERALA },
+                    onTicketBooked = { carrier, serviceName, originHub, destHub, destCode, seat, travelClass, actualFare, paidFare, utr ->
+                        viewModel.bookPanIndiaOrGlobalTicket(
+                            channel = carrier,
+                            serviceName = serviceName,
+                            originHub = originHub,
+                            destinationHub = destHub,
+                            destCode = destCode,
+                            seatNumber = seat,
+                            travelClass = travelClass,
+                            passengerName = activeUserName.ifBlank { state.passengerName },
+                            actualFare = actualFare,
+                            paidFare = paidFare,
+                            utr = utr
+                        )
+                        onLogTravelExpense("$serviceName ($originHub → $destHub)", paidFare, utr)
+                        travelScope = TravelScope.KERALA
+                        viewModel.setTravelDrawerTab(TravelDrawerTab.TICKETS)
+                    }
                 )
             }
         } else {
-            Column(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                // Pinned 4-Tab Mobile Switcher: 3D Map | 3D Guide | Book Seats | E-Tickets
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = FrostedCardWhite,
-                    border = BorderStroke(1.dp, CardBorderSlate),
-                    shadowElevation = 2.dp,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
+            BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                val isWide = maxWidth >= 860.dp
+
+                if (isWide) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        modifier = Modifier.fillMaxSize(),
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        MobileTravelTabChip(
-                            label = "3D Map",
-                            icon = Icons.Filled.Public,
-                            active = state.isMobileTravelMapActive,
-                            testTag = "travel_mobile_tab_map",
-                            modifier = Modifier.weight(1f)
-                        ) { viewModel.showMobileTravelMap() }
-
-                        MobileTravelTabChip(
-                            label = "3D Guide",
-                            icon = Icons.Filled.AutoAwesome,
-                            active = !state.isMobileTravelMapActive && state.travelDrawerTab == TravelDrawerTab.GUIDE,
-                            testTag = "travel_tab_guide",
-                            modifier = Modifier.weight(1f)
-                        ) { viewModel.setTravelDrawerTab(TravelDrawerTab.GUIDE) }
-
-                        MobileTravelTabChip(
-                            label = "Book Seats",
-                            icon = Icons.Filled.AirlineSeatReclineExtra,
-                            active = !state.isMobileTravelMapActive && state.travelDrawerTab == TravelDrawerTab.BOOKING,
-                            testTag = "travel_tab_booking",
-                            modifier = Modifier.weight(1f)
-                        ) { viewModel.setTravelDrawerTab(TravelDrawerTab.BOOKING) }
-
-                        val tktLabel = if (state.bookedTickets.isNotEmpty()) "Tickets (${state.bookedTickets.size})" else "E-Tickets"
-                        MobileTravelTabChip(
-                            label = tktLabel,
-                            icon = Icons.Filled.ConfirmationNumber,
-                            active = !state.isMobileTravelMapActive && state.travelDrawerTab == TravelDrawerTab.TICKETS,
-                            testTag = "travel_tab_tickets",
-                            modifier = Modifier.weight(1f)
-                        ) { viewModel.setTravelDrawerTab(TravelDrawerTab.TICKETS) }
-                    }
-                }
-
-                if (state.isMobileTravelMapActive) {
-                    // Dedicated full-height 3D Map Canvas with ZERO vertical scroll hijacking
-                    Interactive3DKeralaMapCard(
-                        state = state,
-                        viewModel = viewModel,
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth()
-                    )
-
-                    // Direct 1-Tap Corridor Actions pinned right below the 3D Map
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(end = 56.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        OutlinedButton(
-                            onClick = { viewModel.setTravelDrawerTab(TravelDrawerTab.GUIDE) },
-                            shape = RoundedCornerShape(12.dp),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                        Interactive3DKeralaMapCard(
+                            state = state,
+                            viewModel = viewModel,
                             modifier = Modifier
-                                .weight(1f)
-                                .defaultMinSize(minHeight = 48.dp)
-                                .testTag("map_quick_ai_guide_btn")
-                        ) {
-                            Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = PoliceIndigo, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(5.dp))
-                            Text("AI 3D Guide", maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                        }
-                        Button(
-                            onClick = { viewModel.setTravelDrawerTab(TravelDrawerTab.BOOKING) },
-                            colors = ButtonDefaults.buttonColors(containerColor = CivicTeal),
-                            shape = RoundedCornerShape(12.dp),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                                .weight(0.60f)
+                                .fillMaxHeight()
+                        )
+                        DaylightRoutePlannerDrawer(
+                            state = state,
+                            viewModel = viewModel,
                             modifier = Modifier
-                                .weight(1.15f)
-                                .defaultMinSize(minHeight = 48.dp)
-                                .testTag("map_quick_book_seat_btn")
-                        ) {
-                            Icon(Icons.Filled.Payment, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(5.dp))
-                            Text("Book 3D Seat (₹1)", maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                        }
+                                .weight(0.40f)
+                                .widthIn(min = 390.dp, max = 475.dp)
+                                .fillMaxHeight()
+                                .verticalScroll(rememberScrollState())
+                        )
                     }
                 } else {
                     Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth()
-                            .verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        when (state.travelDrawerTab) {
-                            TravelDrawerTab.GUIDE -> RouteAnd3DGuideTab(state = state, viewModel = viewModel)
-                            TravelDrawerTab.BOOKING -> BookingAnd3DSeatsTab(state = state, viewModel = viewModel)
-                            TravelDrawerTab.TICKETS -> BookedTicketsVaultTab(state = state, viewModel = viewModel)
+                        // Pinned 4-Tab Mobile Switcher: 3D Map | 3D Guide | Book Seats | E-Tickets
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = FrostedCardWhite,
+                            border = BorderStroke(1.dp, CardBorderSlate),
+                            shadowElevation = 2.dp,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                MobileTravelTabChip(
+                                    label = "3D Map",
+                                    icon = Icons.Filled.Public,
+                                    active = state.isMobileTravelMapActive,
+                                    testTag = "travel_mobile_tab_map",
+                                    modifier = Modifier.weight(1f)
+                                ) { viewModel.showMobileTravelMap() }
+
+                                MobileTravelTabChip(
+                                    label = "3D Guide",
+                                    icon = Icons.Filled.AutoAwesome,
+                                    active = !state.isMobileTravelMapActive && state.travelDrawerTab == TravelDrawerTab.GUIDE,
+                                    testTag = "travel_tab_guide",
+                                    modifier = Modifier.weight(1f)
+                                ) { viewModel.setTravelDrawerTab(TravelDrawerTab.GUIDE) }
+
+                                MobileTravelTabChip(
+                                    label = "Book Seats",
+                                    icon = Icons.Filled.AirlineSeatReclineExtra,
+                                    active = !state.isMobileTravelMapActive && state.travelDrawerTab == TravelDrawerTab.BOOKING,
+                                    testTag = "travel_tab_booking",
+                                    modifier = Modifier.weight(1f)
+                                ) { viewModel.setTravelDrawerTab(TravelDrawerTab.BOOKING) }
+
+                                val tktLabel = if (state.bookedTickets.isNotEmpty()) "Tickets (${state.bookedTickets.size})" else "E-Tickets"
+                                MobileTravelTabChip(
+                                    label = tktLabel,
+                                    icon = Icons.Filled.ConfirmationNumber,
+                                    active = !state.isMobileTravelMapActive && state.travelDrawerTab == TravelDrawerTab.TICKETS,
+                                    testTag = "travel_tab_tickets",
+                                    modifier = Modifier.weight(1f)
+                                ) { viewModel.setTravelDrawerTab(TravelDrawerTab.TICKETS) }
+                            }
                         }
-                        Spacer(Modifier.height(84.dp))
+
+                        if (state.isMobileTravelMapActive) {
+                            Interactive3DKeralaMapCard(
+                                state = state,
+                                viewModel = viewModel,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxWidth()
+                            )
+
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(end = 56.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                OutlinedButton(
+                                    onClick = { viewModel.setTravelDrawerTab(TravelDrawerTab.GUIDE) },
+                                    shape = RoundedCornerShape(12.dp),
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .defaultMinSize(minHeight = 48.dp)
+                                        .testTag("map_quick_ai_guide_btn")
+                                ) {
+                                    Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = PeriwinkleInk, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(5.dp))
+                                    Text("AI 3D Guide", maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                }
+                                Button(
+                                    onClick = { viewModel.setTravelDrawerTab(TravelDrawerTab.BOOKING) },
+                                    colors = ButtonDefaults.buttonColors(containerColor = PeriwinkleBorder),
+                                    shape = RoundedCornerShape(12.dp),
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                                    modifier = Modifier
+                                        .weight(1.15f)
+                                        .defaultMinSize(minHeight = 48.dp)
+                                        .testTag("map_quick_book_seat_btn")
+                                ) {
+                                    Icon(Icons.Filled.Payment, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(5.dp))
+                                    Text("Book 3D Seat (₹1)", maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                }
+                            }
+                        } else {
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxWidth()
+                                    .verticalScroll(rememberScrollState()),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                when (state.travelDrawerTab) {
+                                    TravelDrawerTab.GUIDE -> RouteAnd3DGuideTab(state = state, viewModel = viewModel)
+                                    TravelDrawerTab.BOOKING -> BookingAnd3DSeatsTab(state = state, viewModel = viewModel)
+                                    TravelDrawerTab.TICKETS -> BookedTicketsVaultTab(state = state, viewModel = viewModel)
+                                }
+                                Spacer(Modifier.height(84.dp))
+                            }
+                        }
                     }
                 }
             }
@@ -305,9 +371,10 @@ private fun Interactive3DKeralaMapCard(
         return Offset(sx, sy)
     }
 
-    val labelPaint = remember {
+    val isDarkMap = state.themeMode == AppThemeMode.DARK
+    val labelPaint = remember(isDarkMap) {
         AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
-            color = android.graphics.Color.parseColor("#0F172A")
+            color = android.graphics.Color.parseColor(if (isDarkMap) "#F1F5F9" else "#0F172A")
             textSize = 23f
             isFakeBoldText = true
             textAlign = AndroidPaint.Align.CENTER
@@ -319,7 +386,7 @@ private fun Interactive3DKeralaMapCard(
         shape = RoundedCornerShape(20.dp),
         border = BorderStroke(1.dp, CardBorderSlate),
         shadowElevation = 6.dp,
-        color = Color(0xFFE0F2FE)
+        color = if (isDarkMap) Color(0xFF0C1F38) else Color(0xFFE0F2FE)
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             // Interactive 3D Isometric / Globe Map Canvas with Pinch/Pan + Tap-to-Inspect Markers
@@ -374,11 +441,11 @@ private fun Interactive3DKeralaMapCard(
                 val w = size.width
                 val h = size.height
 
-                // Arabian Sea & Daylight Ocean Gradient
+                // Arabian Sea & Daylight/Night Ocean Gradient
                 drawRect(
                     brush = Brush.linearGradient(
-                        colors = if (state.isGlobeView) {
-                            listOf(Color(0xFF0F172A), Color(0xFF1E3A8A), Color(0xFF0284C7))
+                        colors = if (state.isGlobeView || isDarkMap) {
+                            listOf(Color(0xFF07111F), Color(0xFF0E2442), Color(0xFF0B323A))
                         } else {
                             listOf(Color(0xFFBAE6FD), Color(0xFFE0F2FE), Color(0xFFCCFBF1))
                         },
@@ -476,9 +543,12 @@ private fun Interactive3DKeralaMapCard(
                     }
                     drawPath(
                         southIndiaPath,
-                        brush = Brush.linearGradient(listOf(Color(0xFFF0FDF4), Color(0xFFDCFCE7), Color(0xFFFEF3C7)))
+                        brush = Brush.linearGradient(
+                            if (isDarkMap) listOf(Color(0xFF132A2E), Color(0xFF16353A), Color(0xFF1E2D3D))
+                            else listOf(Color(0xFFF0FDF4), Color(0xFFDCFCE7), Color(0xFFFEF3C7))
+                        )
                     )
-                    drawPath(southIndiaPath, color = Color(0xFF64748B), style = Stroke(width = 1.5f))
+                    drawPath(southIndiaPath, color = if (isDarkMap) Color(0xFF475569) else Color(0xFF64748B), style = Stroke(width = 1.5f))
 
                     // Kerala State Highlighted Corridor
                     val keralaCoords = listOf(
@@ -495,7 +565,10 @@ private fun Interactive3DKeralaMapCard(
                     }
                     drawPath(
                         keralaPath,
-                        brush = Brush.verticalGradient(listOf(Color(0xFFA7F3D0), Color(0xFF6EE7B7), Color(0xFF34D399)))
+                        brush = Brush.verticalGradient(
+                            if (isDarkMap) listOf(Color(0xFF0F5132), Color(0xFF0D6E52), Color(0xFF0B4F4A))
+                            else listOf(Color(0xFFA7F3D0), Color(0xFF6EE7B7), Color(0xFF34D399))
+                        )
                     )
                     drawPath(keralaPath, color = CivicTeal, style = Stroke(width = 2.5f))
 
@@ -734,7 +807,7 @@ private fun Interactive3DKeralaMapCard(
             if (hubPop != null) {
                 Surface(
                     shape = RoundedCornerShape(14.dp),
-                    color = DaylightPureWhite,
+                    color = CivicSurfaceElevated,
                     border = BorderStroke(1.5.dp, SkyBluePrimary),
                     shadowElevation = 6.dp,
                     modifier = Modifier

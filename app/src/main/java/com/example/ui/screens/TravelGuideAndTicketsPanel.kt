@@ -232,7 +232,7 @@ internal fun RouteAnd3DGuideTab(
                             }
                         },
                         shape = RoundedCornerShape(12.dp),
-                        color = DaylightPureWhite,
+                        color = CivicSurfaceElevated,
                         border = BorderStroke(1.dp, if (alert.isCritical) CriticalBorder else HighBorder),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -312,11 +312,11 @@ internal fun RouteAnd3DGuideTab(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Text(guide.corridorHeadline, style = MaterialTheme.typography.titleSmall.copy(color = PoliceRoyalNavy))
+                    Text(guide.corridorHeadline, style = MaterialTheme.typography.titleSmall.copy(color = DeepSlateInk))
                     StatusPill(
                         label = guide.safetyVerdict,
                         accent = if (state.corridorHazards.isNotEmpty()) HighOrange else EmeraldGreen,
-                        bg = DaylightPureWhite
+                        bg = CivicSurfaceElevated
                     )
                     Text(guide.roadAndGhatAdvisory, style = MaterialTheme.typography.bodySmall.copy(color = DeepSlateInk))
 
@@ -417,7 +417,7 @@ internal fun BookingAnd3DSeatsTab(
                 Surface(
                     onClick = { viewModel.selectTransitOption(opt.id) },
                     shape = RoundedCornerShape(12.dp),
-                    color = if (selected) SkySoftBg else DaylightPureWhite,
+                    color = if (selected) SkySoftBg else CivicSurfaceElevated,
                     border = BorderStroke(if (selected) 1.5.dp else 1.dp, if (selected) SkyBluePrimary else CardBorderSlate),
                     modifier = Modifier
                         .fillMaxWidth()

@@ -97,7 +97,7 @@ fun RoutingPolicyScreen(
                             StatusPill(
                                 label = "$count tickets ->",
                                 accent = dept.accentColor,
-                                bg = DaylightPureWhite
+                                bg = CivicSurfaceElevated
                             )
                         }
                     }

@@ -1,0 +1,73 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Isolated per-user profile metadata for CivicTriage LSG multi-user accounts.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID matching the document ID." },
+        "fullName": { "type": "string", "description": "Citizen or officer full name." },
+        "email": { "type": "string", "description": "User email address." },
+        "homeDistrict": { "type": "string", "description": "Home district, defaulting to Pathanamthitta, Kerala." },
+        "accountRole": {
+          "type": "string",
+          "enum": ["CITIZEN", "OFFICER"],
+          "description": "Citizen or LSG / Police Officer persona."
+        },
+        "academicTrack": { "type": "string", "description": "Optional education/career focus for autofill." },
+        "abhaId": { "type": "string", "description": "Optional 14-digit ABHA Health ID." },
+        "monthlyBudgetInr": { "type": "integer", "description": "Monthly personal budget target in INR." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "fullName", "homeDistrict", "accountRole", "createdAt", "updatedAt"]
+    },
+    "VaultRecord": {
+      "title": "VaultRecord",
+      "description": "Per-user isolated domain record covering tickets, bookings, studyPlans, admissions, jobApps, hospitalAppointments, weekendPlans, foodOrders, expenses, ksmartServices, and chatHistory.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "recordType": {
+          "type": "string",
+          "enum": [
+            "ticket",
+            "police_case",
+            "booking",
+            "ksmart_service",
+            "petition",
+            "hospital_appointment",
+            "study_plan",
+            "admission",
+            "job_app",
+            "weekend_plan",
+            "food_order",
+            "expense",
+            "chat_message"
+          ],
+          "description": "Isolated module bucket for the record."
+        },
+        "title": { "type": "string", "description": "Human-readable record title." },
+        "subtitle": { "type": "string", "description": "Concise secondary summary." },
+        "status": { "type": "string", "description": "Workflow or fulfillment status." },
+        "category": { "type": "string", "description": "Module category or department label." },
+        "district": { "type": "string", "description": "Kerala or pan-India location context." },
+        "amountInr": { "type": "integer", "description": "Fee, fare, or expense amount in INR." },
+        "metadata": { "type": "object", "description": "Native key-value map of module-specific fields." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "recordType", "title", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and preferences scoped strictly to the authenticated owner."
+    },
+    "/users/{userId}/vault/{recordId}": {
+      "schema": { "$ref": "#/entities/VaultRecord" },
+      "description": "Isolated per-user records across Civic, Travel, Healthcare, Education/Jobs, Lifestyle, and AI Co-Pilot."
+    }
+  }
+}

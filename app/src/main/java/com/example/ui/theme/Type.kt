@@ -53,14 +53,14 @@ val MonoMetricStyle = TextStyle(
     fontFeatureSettings = "tnum"
 )
 
-val CivicTypography = Typography(
+fun civicTypographyFor(palette: CivicColorPalette): Typography = Typography(
     displaySmall = TextStyle(
         fontFamily = PlusJakartaSansFamily,
         fontWeight = FontWeight.ExtraBold,
         fontSize = 28.sp,
         lineHeight = 34.sp,
         letterSpacing = (-0.4).sp,
-        color = DeepSlateInk
+        color = palette.deepInk
     ),
     headlineMedium = TextStyle(
         fontFamily = PlusJakartaSansFamily,
@@ -68,70 +68,70 @@ val CivicTypography = Typography(
         fontSize = 22.sp,
         lineHeight = 28.sp,
         letterSpacing = (-0.25).sp,
-        color = DeepSlateInk
+        color = palette.deepInk
     ),
     headlineSmall = TextStyle(
         fontFamily = PlusJakartaSansFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 18.sp,
         lineHeight = 24.sp,
-        color = DeepSlateInk
+        color = palette.deepInk
     ),
     titleLarge = TextStyle(
         fontFamily = PlusJakartaSansFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 17.sp,
         lineHeight = 23.sp,
-        color = DeepSlateInk
+        color = palette.deepInk
     ),
     titleMedium = TextStyle(
         fontFamily = PlusJakartaSansFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 15.sp,
         lineHeight = 21.sp,
-        color = DeepSlateInk
+        color = palette.deepInk
     ),
     titleSmall = TextStyle(
         fontFamily = PlusJakartaSansFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 13.sp,
         lineHeight = 18.sp,
-        color = DeepSlateInk
+        color = palette.deepInk
     ),
     bodyLarge = TextStyle(
         fontFamily = PublicSansFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 15.sp,
         lineHeight = 22.sp,
-        color = DeepSlateInk
+        color = palette.deepInk
     ),
     bodyMedium = TextStyle(
         fontFamily = PublicSansFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 14.sp,
         lineHeight = 20.sp,
-        color = MutedSlateInk
+        color = palette.mutedInk
     ),
     bodySmall = TextStyle(
         fontFamily = PublicSansFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 12.sp,
         lineHeight = 17.sp,
-        color = SubtleSlateInk
+        color = palette.subtleInk
     ),
     labelLarge = TextStyle(
         fontFamily = PublicSansFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 13.sp,
         lineHeight = 18.sp,
-        color = DeepSlateInk
+        color = palette.deepInk
     ),
     labelMedium = TextStyle(
         fontFamily = PublicSansFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 11.sp,
         lineHeight = 15.sp,
-        color = MutedSlateInk
+        color = palette.mutedInk
     ),
     labelSmall = TextStyle(
         fontFamily = IbmPlexMonoFamily,
@@ -139,6 +139,8 @@ val CivicTypography = Typography(
         fontSize = 10.sp,
         lineHeight = 14.sp,
         fontFeatureSettings = "tnum",
-        color = SubtleSlateInk
+        color = palette.subtleInk
     )
 )
+
+val CivicTypography = civicTypographyFor(DaylightCivicPalette)
